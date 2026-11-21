@@ -32,15 +32,15 @@ var TW = 256, TH = 128, cache = {}, built = 0, renders = 0, lastF = 0;
 function key(p) { return p.key || (p.sol || p.type) + ':' + p.seed; }
 function build(p, col) {
 var t = p.sol ? SOLT[p.sol] || 'fels' : PAL[p.type] ? p.type : 'fels', pal = PAL[t], s = (p.seed | 0) % 100000, tint = pc(col.lit), tk = p.sol ? 0.35 : 0.22;
-var tex = new Float32Array(TW * TH * 3), em = new Float32Array(TW * TH * 3), sea = new Uint8Array(TW * TH), cl = null, cloudy = t === 'leben' || t === 'ozean' || p.sol === 'venus';
-if (cloudy) cl = new Float32Array(TW * TH);
+var tex = new Uint8ClampedArray(TW * TH * 3), em = new Uint8ClampedArray(TW * TH * 3), sea = new Uint8Array(TW * TH), cl = null, cloudy = t === 'leben' || t === 'ozean' || p.sol === 'venus';
+if (cloudy) cl = new Uint8ClampedArray(TW * TH);
 for (var j = 0; j < TH; j++) {
 var lat = (j + 0.5) / TH * Math.PI - Math.PI / 2, y = Math.sin(lat), cr = Math.cos(lat);
 for (var i = 0; i < TW; i++) {
 var lon = (i + 0.5) / TW * Math.PI * 2, x = cr * Math.cos(lon), z = cr * Math.sin(lon), r = pal(x, y, z, s), c = mix(r.c, tint, tk), k = j * TW + i;
 tex[k * 3] = c[0]; tex[k * 3 + 1] = c[1]; tex[k * 3 + 2] = c[2]; sea[k] = r.sea ? 1 : 0;
 if (r.e > 0) { em[k * 3] = r.ec[0] * r.e; em[k * 3 + 1] = r.ec[1] * r.e; em[k * 3 + 2] = r.ec[2] * r.e; }
-if (cl) { var v = fbm(x * 3, y * 6, z * 3, s + 50, 4); cl[k] = Math.max(0, Math.min(1, (v - (p.sol === 'venus' ? 0.3 : 0.52)) * 3)); }
+if (cl) { var v = fbm(x * 3, y * 6, z * 3, s + 50, 4); cl[k] = 255 * Math.max(0, Math.min(1, (v - (p.sol === 'venus' ? 0.3 : 0.52)) * 3)); }
 }
 }
 var A = p.sol === 'erde' ? ATM.leben : p.sol === 'mars' ? null : ATM[t] || null;
@@ -65,7 +65,7 @@ var x = T.nx[k], y = T.ny[k], z = T.nz[k], u = ((T.lon[k] + ro) % TW + TW) % TW 
 var lam = x * L[0] + y * L[1] + z * L[2], term = lam < -0.12 ? 0 : lam > 0.18 ? 1 : sm((lam + 0.12) / 0.3), sh = 0.06 + 0.94 * Math.pow(lam > 0 ? lam : 0, 0.8) * term;
 var r = tex[t3] * sh, gg = tex[t3 + 1] * sh, b = tex[t3 + 2] * sh;
 if (sea[t]) { var sp = (x * L[0] + y * L[1] + z * (L[2] + 1)) / hz; if (sp > 0.9) { sp = Math.pow(sp, 40) * 0.7 * term; r += 255 * sp; gg += 240 * sp; b += 220 * sp; } }
-if (cl) { var cu = ((T.lon[k] + rc) % TW + TW) % TW | 0, cv = cl[T.row[k] + cu]; if (cv > 0) { var cs = (0.08 + 0.92 * term * (lam > 0.15 ? lam : 0.15)) * 236; r += (cs - r) * cv; gg += (cs - gg) * cv; b += (cs * 1.02 - b) * cv; } }
+if (cl) { var cu = ((T.lon[k] + rc) % TW + TW) % TW | 0, cv = cl[T.row[k] + cu] / 255; if (cv > 0) { var cs = (0.08 + 0.92 * term * (lam > 0.15 ? lam : 0.15)) * 236; r += (cs - r) * cv; gg += (cs - gg) * cv; b += (cs * 1.02 - b) * cv; } }
 if (em[t3] || em[t3 + 2]) { var e = 1 - term * 0.7; r += em[t3] * e; gg += em[t3 + 1] * e; b += em[t3 + 2] * e; }
 if (A) { var f = (1 - z) * (1 - z) * 0.85 * (0.15 + 0.85 * (lam < -0.35 ? 0 : lam > 0.15 ? 1 : (lam + 0.35) / 0.5)); r += (A[0] - r) * f; gg += (A[1] - gg) * f; b += (A[2] - b) * f; }
 var lu = r * 0.3 + gg * 0.59 + b * 0.11; d[o] = r + (lu - r) * 0.2; d[o + 1] = gg + (lu - gg) * 0.2; d[o + 2] = b + (lu - b) * 0.2; d[o + 3] = 255 * a;
@@ -75,7 +75,8 @@ g.cv.getContext('2d').putImageData(g.im, 0, 0); g.rot = rot; g.L = L.slice(); re
 function draw(ctx, x, y, r, p, lx, ly, lz, col) {
 var now = performance.now(); if (now - lastF > 8) { lastF = now; built = 0; renders = 0; }
 var k = key(p), g = cache[k];
-if (!g) { if (built >= 1) return false; built++; var t0 = performance.now(); g = cache[k] = build(p, col); root.Globe.bt = performance.now() - t0; }
+if (!g) { if (built >= 1) return false; built++; var ks = Object.keys(cache); if (ks.length >= 14) { ks.sort(function (a, b) { return cache[a].used - cache[b].used; }); ks.slice(0, ks.length - 13).forEach(function (q) { delete cache[q]; }); } var t0 = performance.now(); g = cache[k] = build(p, col); root.Globe.bt = performance.now() - t0; }
+g.used = now;
 var N = Math.min(r > 200 ? 420 : 300, Math.max(8, Math.ceil(r * 2 / 8) * 8)), q = Math.sqrt(Math.max(0, 1 - lz * lz)), L = [lx * q, ly * q, lz], rot = g.ph + now / 1000 * g.spin;
 var stale = !g.L || g.N !== N || Math.abs(g.L[0] - L[0]) + Math.abs(g.L[1] - L[1]) + Math.abs(g.L[2] - L[2]) > 0.03 || Math.abs(rot - g.rot) > (N > 200 ? 0.01 : 0.004);
 if (stale && (renders < 3 || !g.L || N <= 40)) render(g, N, L, rot);

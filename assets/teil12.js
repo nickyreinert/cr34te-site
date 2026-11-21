@@ -84,7 +84,7 @@ if (P.wind) { var gust = P.wind * (0.55 + 0.45 * Math.sin(P.t * 0.5)); P.x = Mat
 // Kristallkette
 if (P.chain.length && !P.chainDone) {
 P.chain.forEach(function (c) { if (!c.got && Math.abs(c.x - P.x) < 24 && Math.abs(c.y - cy) < 36) { c.got = true; var n = P.chain.filter(function (q) { return q.got; }).length; snd('ton', n - 1); P.fx.push({ x: c.x, y: c.y + 20, s: n + ' / ' + P.chain.length, t: 0, c: CY });
-if (n === P.chain.length) { P.chainDone = true; S.mined[P.p.key + ':kette'] = 1; var g = W.addRes(S, 'kristall', 2); P.loot.kristall += g; S.cr += 150; P.cr += 150; P.fx.push({ x: P.x, y: P.y + 80, s: 'Kette komplett · +' + g + ' t Kristall · +150 Cr', t: 0, c: CY }); } } });
+if (n === P.chain.length) { P.chainDone = true; S.mined[P.p.key + ':kette'] = 1; var g = W.addRes(S, 'kristall', 2), bc = g ? 150 : 300; P.loot.kristall += g; S.cr += bc; P.cr += bc; P.fx.push({ x: P.x, y: P.y + 80, s: 'Kette komplett · ' + (g ? '+' + g + ' t Kristall · ' : '') + '+' + bc + ' Cr', t: 0, c: CY }); } } });
 }
 if (P.kam && !P.kam.done && P.onIsle && Math.abs(P.x - P.kam.x) < 30 && Math.abs(P.y - P.kam.y) < 4) {
 P.kam.done = true; S.mined[P.p.key + ':kam'] = 1; S.forschung += 12; S.flags.ftot = (S.flags.ftot || 0) + 12; S.cr += 200; P.cr += 200;
@@ -95,7 +95,7 @@ P.metT -= dt;
 if (P.metT <= 0) { P.metT = 18 + Math.random() * 20; var dx = (Math.random() - 0.5) * 2; P.met.push({ x: P.x + dx * 260, y: P.y + 430, vx: -dx * 30 + (Math.random() - 0.5) * 30, vy: -60, t: 0 }); }
 P.met = P.met.filter(function (mt) {
 mt.t += dt; mt.x += mt.vx * dt; mt.y += mt.vy * dt;
-if (Math.hypot(mt.x - P.x, mt.y - cy) < 46) { if (Math.random() < 0.5) { var g = W.addRes(S, 'kristall', 1); P.loot.kristall += g; P.fx.push({ x: P.x, y: P.y + 70, s: 'Sternschnuppe gefangen · +' + g + ' t Kristall', t: 0, c: '#fff2dc' }); } else { S.cr += 120; P.cr += 120; P.fx.push({ x: P.x, y: P.y + 70, s: 'Sternschnuppe gefangen · +120 Cr', t: 0, c: '#fff2dc' }); } snd('ton', 9); return false; }
+if (Math.hypot(mt.x - P.x, mt.y - cy) < 46) { var gk = Math.random() < 0.5 ? W.addRes(S, 'kristall', 1) : 0; if (gk) { var g = gk; P.loot.kristall += g; P.fx.push({ x: P.x, y: P.y + 70, s: 'Sternschnuppe gefangen · +' + g + ' t Kristall', t: 0, c: '#fff2dc' }); } else { S.cr += 120; P.cr += 120; P.fx.push({ x: P.x, y: P.y + 70, s: 'Sternschnuppe gefangen · +120 Cr', t: 0, c: '#fff2dc' }); } snd('ton', 9); return false; }
 return mt.y > T(P, mt.x) && mt.t < 14;
 });
 // Lichtspur: das Licht wartet, wenn man zurückfällt
