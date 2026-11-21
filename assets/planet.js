@@ -332,7 +332,7 @@ LW = 1 / k; A.draw(time + a.ph, step, sp.c1); ctx.restore();
 }
 var YM = { kranich: 102, elster: 106, schildkroete: 94, falke: 110 };
 function drawShip(x, y, s, S, time, night) {
-var k = 1.3 * s, vy = 0.88, key = W.SHIPSVG[S.ship] ? S.ship : 'kranich', ty = y - (20 * s + YM[key] * k * vy), tx = x - 123 * k;
+var k = 1.3 * s, vy = 0.88, key = W.SHIPSVG[S.ship] ? S.ship : 'kranich', ty = y - (20 * s + (YM[key] || 76) * k * vy), tx = x - 123 * k;
 ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.beginPath(); ctx.ellipse(x, y + 2 * s, 170 * s, 9 * s, 0, 0, Math.PI * 2); ctx.fill();
 ctx.strokeStyle = IV; ctx.lineWidth = 1.6 * s; ctx.lineCap = 'round';
 [[70, -16], [120, 0], [175, 16]].forEach(function (l) { var top = ty + (key === 'schildkroete' ? 84 : 68) * k * vy, lx = tx + l[0] * k; ctx.beginPath(); ctx.moveTo(lx, top); ctx.lineTo(lx + l[1] * s, y - 2 * s); ctx.stroke(); ctx.fillStyle = IV; ctx.fillRect(lx + l[1] * s - 9 * s, y - 3 * s, 18 * s, 3 * s); });

@@ -487,7 +487,7 @@ return best;
 // ---------- small planet preview for menus ----------
 function drawPlanetIcon(c, p, size) { ctx = c; ctx.clearRect(0, 0, size, size); drawPlanetDisc(size / 2, size / 2, size * 0.42, p, -0.6, -0.5, 0.4); }
 
-root.Space = {
+root.Space = { SHIP3: SHIP3,
 enter: enter, update: update, draw: draw, setTarget: setTarget, warpTo: warpTo, objPos: objPos, targetName: targetName, pickInView: pickInView,
 drawTunnel: drawTunnel, galaxyView: galaxyView, drawGalaxy: drawGalaxy, pickGalaxy: pickGalaxy, sysView: sysView, drawSystem: drawSystem, pickSystem: pickSystem,
 drawPlanetIcon: drawPlanetIcon, planetColors: planetColors
