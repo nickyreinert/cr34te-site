@@ -20,7 +20,7 @@ P.dark = F.dark != null ? !!F.dark : !p.sol && (t === 'fels' || t === 'eis' || t
 var nb = 2 + Math.floor(r() * 3);
 for (var i = 0; i < nb * 3 && P.bnc.length < nb; i++) { var x = (r() - 0.5) * 2 * (P.w - 100); if (free(P, x) && !P.bnc.some(function (b) { return Math.abs(b.x - x) < 160; })) P.bnc.push({ k: t === 'eis' || t === 'lava' || r() < 0.3 ? 'gey' : 'pilz', x: x, ph: r() * 6, sq: 0, c: ['#ffb37a', '#ff9ad0', '#9fe8ff', '#b8f0a0'][Math.floor(r() * 4)] }); }
 // Felsinseln mit Kristallkette und Kammer
-if (t !== 'ozean' && (F.isl || (F.isl == null && hs(p, 2) < 50))) {
+if (t !== 'ozean' && (F.isl || (F.isl == null && (S.jumps || 0) >= 3 && hs(p, 2) < 50))) {
 var side = r() < 0.5 ? -1 : 1, x0 = side * (620 + r() * 260);
 if (Math.abs(x0) > P.w - 520) x0 = side * Math.max(420, P.w - 520);
 var hgt = [120, 210, 300];
@@ -59,6 +59,15 @@ var py = P.y, extra = P.vy > 340 ? P.vy - 340 : 0;
 update0(S, P, dt, inp);
 if (extra) { P.vy += extra; P.y += extra * dt; }
 var gy = T(P, P.x), cy = P.y + 28;
+// Sauerstoff-Warnung bei 50 % und 20 %
+var o2 = P.o2 / (P.o2max || 1);
+if (o2 < 0.5 && !P.w50) { P.w50 = 1; P.warn = { t: 0, s: 'Sauerstoff 50 % · denk an den Rückweg', c: '#ffd8a8' }; snd('warn', 0); }
+if (o2 < 0.2 && !P.w20) { P.w20 = 1; P.warn = { t: 0, s: 'Sauerstoff 20 % · zurück zum Schiff!', c: '#ff7a2f' }; snd('warn', 1); }
+if (P.warn) { P.warn.t += dt; if (P.warn.t > 5) P.warn = null; }
+// beim ersten Mal erklären
+if (P.kam && !P.kam.done && !S.flags.kamSeen && Math.abs(P.x - P.kam.x) < 420) { S.flags.kamSeen = 1; P.tip = { t: 0, h: 'Erbauer-Kammer', s: 'Ein kleiner Schrein der Erbauer, hoch oben auf der Felsinsel. Flieg mit dem Jetpack hinauf und lande daneben, dann öffnet er sich. Darin: Forschung und Credits.' }; }
+else if (P.chain.length && !P.chainDone && !S.flags.ketteSeen && P.chain.some(function (c) { return Math.abs(c.x - P.x) < 300; })) { S.flags.ketteSeen = 1; P.tip = { t: 0, h: 'Kristallkette', s: 'Sammle alle schwebenden Kristalle ein. Jeder klingt einen Ton höher, die ganze Kette bringt eine Belohnung.' }; }
+if (P.tip) { P.tip.t += dt; if (P.tip.t > 9) P.tip = null; }
 // Inseln: man kann von oben darauf landen
 P.onIsle = false;
 P.isl.forEach(function (s) { if (P.vy <= 0 && py >= s.y - 1 && P.y <= s.y && Math.abs(P.x - s.x) < s.w / 2) { P.y = s.y; P.vy = 0; P.ground = true; P.onIsle = true; } });
@@ -123,7 +132,13 @@ c.fillStyle = P.dark ? '#16181c' : '#2a2a30'; c.strokeStyle = 'rgba(239,233,221,
 c.beginPath(); c.moveTo(sx - hw * s, sy); for (var k = 1; k < 8; k++) c.lineTo(sx + (-hw + k * il.w / 8) * s, sy - (Math.sin(k * 2.1 + il.seed * 9) * 3 + 2) * s);
 c.lineTo(sx + hw * s, sy); c.lineTo(sx + hw * 0.4 * s, sy + il.w * 0.32 * s); c.lineTo(sx, sy + il.w * 0.55 * s); c.lineTo(sx - hw * 0.5 * s, sy + il.w * 0.3 * s); c.closePath(); c.fill(); c.stroke();
 });
-if (P.kam && vis(P.kam.x)) { var kx = X(P.kam.x), ky = Y(P.kam.y); c.fillStyle = '#12161c'; c.strokeStyle = 'rgba(255,216,168,0.6)'; c.lineWidth = 1.2; c.beginPath(); c.rect(kx - 22 * s, ky - 38 * s, 44 * s, 38 * s); c.fill(); c.stroke(); c.beginPath(); c.moveTo(kx - 22 * s, ky - 38 * s); c.lineTo(kx, ky - 54 * s); c.lineTo(kx + 22 * s, ky - 38 * s); c.stroke(); }
+if (P.kam && vis(P.kam.x)) { var kx = X(P.kam.x), ky = Y(P.kam.y), z = s * 0.55; c.save(); c.translate(kx, ky); c.scale(z, z); c.lineJoin = 'round';
+c.fillStyle = P.dark ? '#14161a' : '#1c1e24'; c.strokeStyle = 'rgba(239,233,221,0.35)'; c.lineWidth = 1.4 / z;
+[[-46, -40, -52, -118, -30, -124, -26, 0], [26, 30, 34, -104, 46, -112, 50, 0]].forEach(function (q) { c.beginPath(); c.moveTo(q[0], 0); c.lineTo(q[2], q[3]); c.lineTo(q[4], q[5]); c.lineTo(q[6], q[7]); c.closePath(); c.fill(); c.stroke(); });
+c.beginPath(); c.moveTo(-58, 0); c.lineTo(-54, -10); c.lineTo(56, -10); c.lineTo(60, 0); c.closePath(); c.fill(); c.stroke();
+var kb = Math.sin(time * 0.9) * 3, ka = P.kam.done ? 0.25 : 0.6 + 0.3 * Math.sin(time * 1.6); c.strokeStyle = 'rgba(255,216,168,' + ka.toFixed(2) + ')'; c.lineWidth = 1.6 / z;
+c.beginPath(); for (var g = 0; g < 9; g++) { var ga = g / 9 * 6.283 + time * 0.25; c.moveTo(Math.cos(ga) * 26, -62 + kb + Math.sin(ga) * 26); c.lineTo(Math.cos(ga) * 21, -62 + kb + Math.sin(ga) * 21); } c.stroke();
+c.beginPath(); c.moveTo(-44, -100); c.lineTo(-38, -100); c.lineTo(-38, -92); c.moveTo(-42, -70); c.lineTo(-35, -70); c.moveTo(34, -80); c.lineTo(40, -80); c.lineTo(40, -86); c.stroke(); c.restore(); }
 // Geysire
 P.bnc.forEach(function (b) { if (b.k !== 'gey' || !vis(b.x)) return; var bx = X(b.x), by = Y(T(P, b.x)); c.fillStyle = 'rgba(10,12,16,0.9)'; c.beginPath(); c.ellipse(bx, by, 18 * s, 4 * s, 0, 0, 6.3); c.fill();
 var ph = (P.t + b.ph) % 6; if (ph < 2.6) { var hh = Math.min(1, ph * 3) * (ph > 2.2 ? (2.6 - ph) / 0.4 : 1) * 330; for (var i = 0; i < 26; i++) { var u = ((i * 0.37 + time * 1.3) % 1), px = bx + Math.sin(i * 7.1 + time * 3) * (6 + u * 18) * s, pyy = by - u * hh * s; c.fillStyle = 'rgba(220,236,244,' + (0.5 * (1 - u)).toFixed(2) + ')'; c.beginPath(); c.arc(px, pyy, (2 + u * 5) * s, 0, 6.3); c.fill(); } }
@@ -166,7 +181,9 @@ c.fillStyle = '#3a2c34'; c.strokeStyle = b.c; c.lineWidth = 1.5; c.beginPath(); 
 c.fillStyle = b.c; [-16, -5, 7, 18].forEach(function (dx) { c.beginPath(); c.arc(bx + dx * z / q, by - (32 - Math.abs(dx) * 0.25) * z * q, 2 * z, 0, 6.3); c.fill(); });
 });
 // Kammer leuchtet
-if (P.kam && vis(P.kam.x)) { var kx2 = X(P.kam.x), ky2 = Y(P.kam.y); glow(c, kx2, ky2 - 18 * s, 50 * s, 'rgba(255,216,168,0.35)', P.kam.done ? 0.3 : 0.6 + 0.3 * Math.sin(time * 2)); c.fillStyle = P.kam.done ? 'rgba(255,216,168,0.25)' : 'rgba(255,216,168,0.7)'; c.fillRect(kx2 - 6 * s, ky2 - 26 * s, 12 * s, 26 * s); }
+if (P.kam && vis(P.kam.x)) { var kx2 = X(P.kam.x), ky2 = Y(P.kam.y) - 34 * s + Math.sin(time * 0.9) * 1.6 * s; glow(c, kx2, ky2, 40 * s, 'rgba(255,216,168,0.35)', P.kam.done ? 0.25 : 0.6 + 0.3 * Math.sin(time * 2));
+if (!P.kam.done) { c.save(); c.translate(kx2, ky2); c.rotate(time * 0.6); c.fillStyle = '#ffe8c8'; c.beginPath(); c.moveTo(0, -6 * s); c.lineTo(4 * s, 0); c.lineTo(0, 6 * s); c.lineTo(-4 * s, 0); c.closePath(); c.fill(); c.restore();
+if (Math.abs(P.x - P.kam.x) < 260) { c.font = '12px ui-monospace, Menlo, monospace'; c.textAlign = 'center'; var lt = 'ERBAUER-KAMMER · OBEN LANDEN', lw = c.measureText(lt).width; kx2 = Math.max(lw / 2 + 10, Math.min(w - lw / 2 - 10, kx2)); c.fillStyle = 'rgba(0,0,0,0.45)'; c.fillRect(kx2 - lw / 2 - 6, ky2 - 66 * s - 14, lw + 12, 20); c.fillStyle = '#ffd8a8'; c.fillText(lt, kx2, ky2 - 66 * s); } } }
 // Kristallkette
 if (!P.chainDone) P.chain.forEach(function (cr, i) {
 if (cr.got || !vis(cr.x)) return; var cx = X(cr.x), cy = Y(cr.y + Math.sin(time * 2 + i) * 4), z = s;
@@ -181,6 +198,10 @@ P.trail.forEach(function (tp, i) { c.fillStyle = 'rgba(232,251,255,' + (0.15 + 0
 if (vis(wp.x)) { var wx = X(wp.x), wy = Y(wp.y); glow(c, wx, wy, 34 * s, 'rgba(159,232,255,0.5)', 0.8 + 0.2 * Math.sin(time * 5)); c.fillStyle = '#e8fbff'; c.beginPath(); c.moveTo(wx, wy - 9 * s); c.lineTo(wx + 6 * s, wy); c.lineTo(wx, wy + 9 * s); c.lineTo(wx - 6 * s, wy); c.closePath(); c.fill(); }
 if (wp.on && Math.abs(wp.x - wp.x1) < 5 && vis(wp.x1)) glow(c, X(wp.x1), Y(T(P, wp.x1) + 10), 40 * s, 'rgba(159,232,255,0.4)', 0.6 + 0.4 * Math.sin(time * 3));
 }
+// Warnung und Erklärung
+if (P.warn) { var wa = Math.min(1, (5 - P.warn.t) * 2) * (0.75 + 0.25 * Math.sin(P.warn.t * 8)); c.save(); c.globalAlpha = wa; c.font = (w < 500 ? 12 : 16) + 'px ui-monospace, Menlo, monospace'; c.textAlign = 'center'; var ww = c.measureText(P.warn.s.toUpperCase()).width; c.fillStyle = 'rgba(7,8,10,0.8)'; c.fillRect(w / 2 - ww / 2 - 16, h * 0.25 - 24, ww + 32, 34); c.strokeStyle = P.warn.c; c.lineWidth = 1.5; c.strokeRect(w / 2 - ww / 2 - 16, h * 0.25 - 24, ww + 32, 34); c.fillStyle = P.warn.c; c.fillText(P.warn.s.toUpperCase(), w / 2, h * 0.25); c.restore(); }
+if (P.tip) { var ta = Math.min(1, P.tip.t * 3, (9 - P.tip.t) * 2), tw = Math.min(w - 32, 420), tx = w / 2 - tw / 2, ty = h * 0.33; c.save(); c.globalAlpha = ta; c.font = '14px Georgia, serif'; var words = P.tip.s.split(' '), lines = [], ln = ''; words.forEach(function (wd) { if (c.measureText(ln + wd).width > tw - 28) { lines.push(ln); ln = ''; } ln += wd + ' '; }); lines.push(ln);
+var th = 44 + lines.length * 19; c.fillStyle = 'rgba(7,8,10,0.85)'; c.fillRect(tx, ty, tw, th); c.fillStyle = '#ffd8a8'; c.fillRect(tx, ty, 2, th); c.font = '11px ui-monospace, Menlo, monospace'; c.textAlign = 'left'; c.fillText(P.tip.h.toUpperCase(), tx + 14, ty + 22); c.fillStyle = '#efe9dd'; c.font = '14px Georgia, serif'; lines.forEach(function (l, i) { c.fillText(l, tx + 14, ty + 44 + i * 19); }); c.restore(); }
 // Wind als feine Linien
 if (P.wind) { var gu = P.gust || P.wind; c.strokeStyle = 'rgba(207,216,224,0.16)'; c.lineWidth = 1; P.wl.forEach(function (q) { var px = ((q[0] * w + time * gu * 4 * (0.6 + q[2])) % w + w) % w, py = q[1] * h * 0.85, L = 40 + q[2] * 60; c.beginPath(); c.moveTo(px, py); c.quadraticCurveTo(px + L / 2, py - 4, px + L * Math.sign(gu), py); c.stroke(); }); }
 };
